@@ -1,0 +1,34 @@
+// This is your Prisma schema file,
+// learn more about it in the docs: https://pris.ly/d/prisma-schema
+
+// Get a free hosted Postgres database in seconds: `npx create-db`
+
+generator client {
+  provider = "prisma-client"
+  output   = "../src/generated/prisma"
+}
+
+datasource db {
+  provider = "postgresql"
+}
+
+model TaskList {
+  id                              String    @id @default(uuid())
+  title                           String
+  tasks                           Task[]
+  created_at                      DateTime  @default(now())
+  updated_at                      DateTime  @updatedAt
+}
+
+model Task {
+  id                              String    @id @default(uuid())
+  title                           String?
+  completed                       Boolean   @default(false)
+  position                        Int
+  taskListId                      String
+  taskList                        TaskList  @relation(fields: [taskListId], references: [id], onDelete: Cascade)
+  created_at                      DateTime  @default(now())
+  updated_at                      DateTime  @updatedAt
+
+  @@unique([taskListId, position])
+}
