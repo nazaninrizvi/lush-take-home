@@ -8,27 +8,36 @@ generator client {
   output   = "../src/generated/prisma"
 }
 
+generator pothos {
+  provider     = "prisma-pothos-types"
+  clientOutput = "./prisma/client.js"
+  output       = "../src/generated/pothos-prisma-types.ts"
+}
+
 datasource db {
   provider = "postgresql"
 }
 
 model TaskList {
-  id                              String    @id @default(uuid())
-  title                           String
-  tasks                           Task[]
-  created_at                      DateTime  @default(now())
-  updated_at                      DateTime  @updatedAt
+  id        String   @id @default(uuid())
+  title     String
+  tasks     Task[]
+  createdAt DateTime @default(now()) @map("created_at")
+  updatedAt DateTime @updatedAt @map("updated_at")
+
+  @@map("task_lists")
 }
 
 model Task {
-  id                              String    @id @default(uuid())
-  title                           String?
-  completed                       Boolean   @default(false)
-  position                        Int
-  taskListId                      String
-  taskList                        TaskList  @relation(fields: [taskListId], references: [id], onDelete: Cascade)
-  created_at                      DateTime  @default(now())
-  updated_at                      DateTime  @updatedAt
+  id         String   @id @default(uuid())
+  title      String
+  completed  Boolean  @default(false)
+  position   Int
+  taskListId String   @map("task_list_id")
+  taskList   TaskList @relation(fields: [taskListId], references: [id], onDelete: Cascade)
+  createdAt  DateTime @default(now()) @map("created_at")
+  updatedAt  DateTime @updatedAt @map("updated_at")
 
   @@unique([taskListId, position])
+  @@map("tasks")
 }
