@@ -4,6 +4,7 @@
     "target": "es2022",
     "module": "NodeNext",
     "moduleResolution": "NodeNext",
+    "types": ["node"],
     "esModuleInterop": true,
     "outDir": "dist",
     "rootDir": "src",
