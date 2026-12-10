@@ -1,16 +1,9 @@
 import SchemaBuilder from "@pothos/core";
 
-const builder = new SchemaBuilder({});
+import { builder } from "./builder.js";
+import "./taskList/taskList.type.js";
+import "./task/task.type.js";
 
-builder.queryType({
-  fields: (t) => ({
-    hello: t.string({
-      args: {
-        name: t.arg.string({ required: false }),
-      },
-      resolve: (_, args) => `Hello, ${args.name ?? "World"}!`,
-    }),
-  }),
-});
+builder.queryField("hello", (t) => t.string({ resolve: () => "world" }));
 
 export const schema = builder.toSchema();
