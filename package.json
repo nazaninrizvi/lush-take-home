@@ -1,0 +1,39 @@
+{
+  "name": "lush-take-home",
+  "version": "1.0.0",
+  "description": "Build a GraphQL API server using NodeJS, TypeScript, Yoga GQL, Prisma, and Pothos GraphQL",
+  "homepage": "https://github.com/nazaninrizvi/lush-take-home#readme",
+  "bugs": {
+    "url": "https://github.com/nazaninrizvi/lush-take-home/issues"
+  },
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/nazaninrizvi/lush-take-home.git"
+  },
+  "license": "ISC",
+  "author": "Nazanin Rizvi",
+  "type": "module",
+  "scripts": {
+    "start": "node dist/index.js",
+    "build": "tsc",
+    "dev": "tsx watch src/index.ts",
+    "typecheck": "tsc --noEmit"
+  },
+  "dependencies": {
+    "@pothos/core": "^4.18.1",
+    "graphql": "^17.1.0",
+    "graphql-yoga": "^6.2.0"
+  },
+  "devDependencies": {
+    "@types/node": "^22.20.8",
+    "tsx": "^4.23.15",
+    "typescript": "5.9"
+  },
+  "engines": {
+    "node": ">=22.15"
+  },
+  "allowScripts": {
+    "esbuild@0.28.2": true,
+    "fsevents@2.3.3": true
+  }
+}
