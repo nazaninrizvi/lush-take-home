@@ -6,10 +6,9 @@
     "moduleResolution": "NodeNext",
     "types": ["node"],
     "esModuleInterop": true,
-    "outDir": "dist",
-    "rootDir": "src",
     "strict": true,
-    "skipLibCheck": true
+    "skipLibCheck": true,
+    "noEmit": true
   },
-  "include": ["src"]
+  "include": ["src", "prisma.config.ts"]
 }
