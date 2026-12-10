@@ -15,9 +15,11 @@
   "type": "module",
   "scripts": {
     "start": "node dist/server.js",
-    "build": "tsc",
+    "build": "rm -rf dist && tsc -p tsconfig.build.json",
     "dev": "tsx watch src/server.ts",
-    "typecheck": "tsc --noEmit"
+    "typecheck": "tsc --noEmit",
+    "lint": "biome check .",
+    "lint:fix": "biome check --write ."
   },
   "dependencies": {
     "@pothos/core": "^4.18.1",
@@ -29,6 +31,7 @@
     "pg": "^8.23.1"
   },
   "devDependencies": {
+    "@biomejs/biome": "2.6.10",
     "@types/node": "^22.20.8",
     "@types/pg": "^8.23.1",
     "prisma": "^7.10.1",
