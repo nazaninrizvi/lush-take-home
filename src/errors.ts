@@ -67,11 +67,14 @@ export async function orNotFound<T>(
   }
 }
 
+const isGraphQLError = (error: unknown): error is GraphQLError =>
+  error instanceof Error && error.name === "GraphQLError";
+
 export function maskError(error: unknown): Error {
-  if (error instanceof GraphQLError) {
+  if (isGraphQLError(error)) {
     const original = error.originalError;
 
-    if (!original || original instanceof GraphQLError) return error;
+    if (!original || isGraphQLError(original)) return error;
     const mapped = toAppError(original);
     return new GraphQLError(mapped.message, {
       nodes: error.nodes,
