@@ -5,6 +5,7 @@ import { Prisma } from "./generated/prisma/client.js";
 export const ErrorCode = {
   NOT_FOUND: "NOT_FOUND",
   VALIDATION_ERROR: "VALIDATION_ERROR",
+  CONFLICT: "CONFLICT",
   INTERNAL: "INTERNAL",
 } as const;
 export type ErrorCode = (typeof ErrorCode)[keyof typeof ErrorCode];

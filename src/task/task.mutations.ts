@@ -1,11 +1,17 @@
 import { z } from "zod";
 import { builder } from "../builder.js";
 import { prisma } from "../db.js";
-import { notFound, orNotFound } from "../errors.js";
+import { AppError, notFound, orNotFound } from "../errors.js";
 import { idSchema, titleSchema } from "../validation.js";
-import { closeGap, lockTaskList } from "./positions.js";
+import { closeGap, lockTaskList, lockTaskLists, openGap } from "./positions.js";
 
 const addTaskSchema = z.object({ taskListId: idSchema, title: titleSchema });
+
+const moveTaskSchema = z.object({
+  id: idSchema,
+  toPosition: z.number().int().min(0),
+  toTaskListId: idSchema.optional(),
+});
 
 builder.mutationField("addTask", (t) =>
   t.prismaField({
@@ -91,6 +97,82 @@ builder.mutationField("deleteTask", (t) =>
         });
         await closeGap(tx, task.taskListId, deleted.position);
         return id;
+      });
+    },
+  }),
+);
+
+builder.mutationField("moveTask", (t) =>
+  t.prismaField({
+    type: "Task",
+    description:
+      "Moves a task to a position in its own list, or in another list if toTaskListId is given.",
+    args: {
+      id: t.arg.id({ required: true }),
+      toPosition: t.arg.int({ required: true }),
+      toTaskListId: t.arg.id(),
+    },
+    resolve: (query, _root, args) => {
+      const { id, toPosition, toTaskListId } = moveTaskSchema.parse({
+        id: args.id,
+        toPosition: args.toPosition,
+        toTaskListId: args.toTaskListId ?? undefined,
+      });
+
+      return prisma.$transaction(async (tx) => {
+        const before = await tx.task.findUnique({
+          where: { id },
+          select: { taskListId: true },
+        });
+        if (!before) throw notFound("Task", id);
+
+        const sourceId = before.taskListId;
+        const destId = toTaskListId ?? sourceId;
+        await lockTaskLists(tx, [sourceId, destId]);
+
+        const task = await tx.task.findUnique({
+          where: { id },
+          select: { taskListId: true, position: true },
+        });
+        if (!task) throw notFound("Task", id);
+        if (task.taskListId !== sourceId) {
+          throw new AppError(
+            "CONFLICT",
+            "Task was moved by another request; please retry",
+          );
+        }
+
+        const sameList = sourceId === destId;
+        const destCount = await tx.task.count({
+          where: { taskListId: destId },
+        });
+        const maxPosition = sameList ? destCount - 1 : destCount; // across lists you can append
+        if (toPosition > maxPosition) {
+          throw new AppError("VALIDATION_ERROR", "Invalid input", {
+            issues: [
+              {
+                path: "toPosition",
+                message: `Must be between 0 and ${maxPosition}`,
+              },
+            ],
+          });
+        }
+
+        if (sameList && toPosition === task.position) {
+          return tx.task.findUniqueOrThrow({ ...query, where: { id } });
+        }
+
+        await tx.task.update({
+          where: { id },
+          data: { taskListId: destId, position: destCount },
+        });
+        await closeGap(tx, sourceId, task.position);
+        await openGap(tx, destId, toPosition);
+        return tx.task.update({
+          ...query,
+          where: { id },
+          data: { position: toPosition },
+        });
       });
     },
   }),
