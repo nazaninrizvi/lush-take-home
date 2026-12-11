@@ -47,8 +47,8 @@ export async function titlesIn(taskListId: string) {
 }
 
 const MOVE = `
-  mutation Move($id: ID!, $toPosition: Int!, $toTaskListId: ID) {
-    moveTask(id: $id, toPosition: $toPosition, toTaskListId: $toTaskListId) {
+  mutation Move($input: MoveTaskInput!) {
+    moveTask(input: $input) {
       id
       position
     }
@@ -57,10 +57,10 @@ const MOVE = `
 
 export const move = (id: string, toPosition: number, toTaskListId?: string) =>
   gql<{ moveTask: { id: string; position: number } }>(MOVE, {
-    id,
-    toPosition,
-    toTaskListId,
+    input: { id, toPosition, toTaskListId },
   });
 
 export const errorCode = (result: GqlResult<unknown>) =>
   result.errors?.[0]?.extensions.code;
+
+export const MISSING_ID = "00000000-0000-4000-8000-000000000000";

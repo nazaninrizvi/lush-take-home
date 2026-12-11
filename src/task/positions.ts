@@ -1,7 +1,7 @@
 import { notFound } from "../errors.js";
 import type { Prisma } from "../generated/prisma/client.js";
 
-type Tx = Prisma.TransactionClient;
+export type Tx = Prisma.TransactionClient;
 
 export async function lockTaskList(tx: Tx, taskListId: string) {
   const rows = await tx.$queryRaw<{ id: string }[]>`
