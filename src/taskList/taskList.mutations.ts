@@ -6,13 +6,23 @@ import { idSchema, titleSchema } from "../validation.js";
 
 const addTaskListSchema = z.object({ title: titleSchema });
 
+const AddTaskListInput = builder.inputType("AddTaskListInput", {
+  description: "A new, empty task list.",
+  fields: (t) => ({
+    title: t.string({
+      required: true,
+      description: "List title, 1 to 200 characters (trimmed).",
+    }),
+  }),
+});
+
 builder.mutationField("addTaskList", (t) =>
   t.prismaField({
     type: "TaskList",
     description: "Creates an empty list for tasks to be added to.",
-    args: { title: t.arg.string({ required: true }) },
-    resolve: (query, _root, args) => {
-      const { title } = addTaskListSchema.parse({ title: args.title });
+    args: { input: t.arg({ type: AddTaskListInput, required: true }) },
+    resolve: (query, _root, { input }) => {
+      const { title } = addTaskListSchema.parse(input);
       return prisma.taskList.create({ ...query, data: { title } });
     },
   }),
@@ -23,7 +33,9 @@ builder.mutationField("deleteTaskList", (t) =>
     type: "ID",
     description:
       "Deletes the list and all of its tasks. Returns the deleted id.",
-    args: { id: t.arg.id({ required: true }) },
+    args: {
+      id: t.arg.id({ required: true, description: "The list to delete." }),
+    },
     resolve: async (_root, args) => {
       const id = idSchema.parse(args.id);
       await orNotFound("TaskList", id, () =>

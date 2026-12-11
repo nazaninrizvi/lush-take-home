@@ -17,15 +17,9 @@ builder.mutationField("addTask", (t) =>
   t.prismaField({
     type: "Task",
     description: "Add a Task to the end of the TaskList",
-    args: {
-      taskListId: t.arg.id({ required: true }),
-      title: t.arg.string({ required: true }),
-    },
-    resolve: (query, _root, args) => {
-      const { taskListId, title } = addTaskSchema.parse({
-        taskListId: args.taskListId,
-        title: args.title,
-      });
+    args: { input: t.arg({ type: AddTaskInput, required: true }) },
+    resolve: (query, _root, { input }) => {
+      const { taskListId, title } = addTaskSchema.parse(input);
 
       return prisma.$transaction(async (tx) => {
         await lockTaskList(tx, taskListId);
@@ -53,20 +47,42 @@ const updateTaskSchema = z
     message: "Provide at least one of title or completed",
   });
 
+const AddTaskInput = builder.inputType("AddTaskInput", {
+  description: "A new task, added to the end of a list.",
+  fields: (t) => ({
+    taskListId: t.id({
+      required: true,
+      description: "The list to add the task to.",
+    }),
+    title: t.string({
+      required: true,
+      description: "Task title, 1 to 200 characters (trimmed).",
+    }),
+  }),
+});
+
+const UpdateTaskInput = builder.inputType("UpdateTaskInput", {
+  description:
+    "Fields to change on a task. Only the fields you send are updated.",
+  fields: (t) => ({
+    id: t.id({ required: true, description: "The task to update." }),
+    title: t.string({
+      description: "New title, 1 to 200 characters (trimmed).",
+    }),
+    completed: t.boolean({ description: "New completed state." }),
+  }),
+});
+
 builder.mutationField("updateTask", (t) =>
   t.prismaField({
     type: "Task",
     description: "Partial update: only the fields you send are changed.",
-    args: {
-      id: t.arg.id({ required: true }),
-      title: t.arg.string(),
-      completed: t.arg.boolean(),
-    },
-    resolve: (query, _root, args) => {
+    args: { input: t.arg({ type: UpdateTaskInput, required: true }) },
+    resolve: (query, _root, { input }) => {
       const { id, ...data } = updateTaskSchema.parse({
-        id: args.id,
-        title: args.title ?? undefined,
-        completed: args.completed ?? undefined,
+        id: input.id,
+        title: input.title ?? undefined,
+        completed: input.completed ?? undefined,
       });
       return orNotFound("Task", id, () =>
         prisma.task.update({ ...query, where: { id }, data }),
@@ -79,7 +95,9 @@ builder.mutationField("deleteTask", (t) =>
   t.field({
     type: "ID",
     description: "Deletes a task and closes the gap. Returns the deleted id.",
-    args: { id: t.arg.id({ required: true }) },
+    args: {
+      id: t.arg.id({ required: true, description: "The task to delete." }),
+    },
     resolve: async (_root, args) => {
       const id = idSchema.parse(args.id);
 
@@ -102,21 +120,34 @@ builder.mutationField("deleteTask", (t) =>
   }),
 );
 
+const MoveTaskInput = builder.inputType("MoveTaskInput", {
+  description:
+    "Where to move a task: a position in its own list, or in another list.",
+  fields: (t) => ({
+    id: t.id({ required: true, description: "The task to move." }),
+    toPosition: t.int({
+      required: true,
+      description:
+        "Zero-based position the task should end up at. Within a list: 0 to n-1. Into another list: 0 to n (n appends).",
+    }),
+    toTaskListId: t.id({
+      description:
+        "Destination list. Leave out to move within the task's current list.",
+    }),
+  }),
+});
+
 builder.mutationField("moveTask", (t) =>
   t.prismaField({
     type: "Task",
     description:
-      "Moves a task to a position in its own list, or in another list if toTaskListId is given.",
-    args: {
-      id: t.arg.id({ required: true }),
-      toPosition: t.arg.int({ required: true }),
-      toTaskListId: t.arg.id(),
-    },
-    resolve: (query, _root, args) => {
+      "Moves a task within its list or into another list, keeping every list's positions 0 to n-1.",
+    args: { input: t.arg({ type: MoveTaskInput, required: true }) },
+    resolve: (query, _root, { input }) => {
       const { id, toPosition, toTaskListId } = moveTaskSchema.parse({
-        id: args.id,
-        toPosition: args.toPosition,
-        toTaskListId: args.toTaskListId ?? undefined,
+        id: input.id,
+        toPosition: input.toPosition,
+        toTaskListId: input.toTaskListId ?? undefined,
       });
 
       return prisma.$transaction(async (tx) => {
