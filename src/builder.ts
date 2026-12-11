@@ -14,3 +14,5 @@ export const builder = new SchemaBuilder<{ PrismaTypes: PrismaTypes }>({
 });
 
 builder.queryType({});
+
+builder.mutationType({});

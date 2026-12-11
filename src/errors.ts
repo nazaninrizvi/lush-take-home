@@ -48,6 +48,24 @@ export function toAppError(error: unknown): AppError {
   return new AppError("INTERNAL", "Internal server error");
 }
 
+export async function orNotFound<T>(
+  entity: string,
+  id: string,
+  run: () => Promise<T>,
+): Promise<T> {
+  try {
+    return await run();
+  } catch (error) {
+    if (
+      error instanceof Prisma.PrismaClientKnownRequestError &&
+      error.code === "P2025"
+    ) {
+      throw notFound(entity, id);
+    }
+    throw error;
+  }
+}
+
 export function maskError(error: unknown): Error {
   if (error instanceof GraphQLError) {
     const original = error.originalError;

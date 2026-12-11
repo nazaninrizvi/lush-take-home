@@ -3,6 +3,7 @@ import { builder } from "../builder.js";
 import { prisma } from "../db.js";
 import { notFound } from "../errors.js";
 import { MAX_PAGE_SIZE, paginationSchema } from "../pagination.js";
+import { idSchema } from "../validation.js";
 
 builder.prismaObject("Task", {
   description: "A single task, within a TaskList.",
@@ -20,7 +21,7 @@ builder.queryField("task", (t) =>
     type: "Task",
     args: { id: t.arg.id({ required: true }) },
     resolve: async (query, _root, args) => {
-      const id = z.uuid().parse(args.id);
+      const id = idSchema.parse(args.id);
       const task = await prisma.task.findUnique({ ...query, where: { id } });
       if (!task) throw notFound("Task", id);
       return task;
@@ -29,7 +30,7 @@ builder.queryField("task", (t) =>
 );
 
 const tasksArgsSchema = paginationSchema.extend({
-  taskListId: z.uuid(),
+  taskListId: idSchema,
   completed: z.boolean().optional(),
 });
 
