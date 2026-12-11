@@ -62,3 +62,5 @@ export const move = (id: string, toPosition: number, toTaskListId?: string) =>
 
 export const errorCode = (result: GqlResult<unknown>) =>
   result.errors?.[0]?.extensions.code;
+
+export const MISSING_ID = "00000000-0000-4000-8000-000000000000";
