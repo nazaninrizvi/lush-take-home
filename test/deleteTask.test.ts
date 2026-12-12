@@ -1,4 +1,5 @@
 import { afterAll, beforeEach, describe, expect, it } from "vitest";
+import { z } from "zod";
 import { prisma } from "../src/db.js";
 import {
   createList,
@@ -15,7 +16,8 @@ const DELETE = `
     deleteTask(id: $id)
   }
 `;
-const del = (id: string) => gql<{ deleteTask: string }>(DELETE, { id });
+const del = (id: string) =>
+  gql(DELETE, z.object({ deleteTask: z.string() }), { id });
 
 beforeEach(resetDb);
 afterAll(() => prisma.$disconnect());

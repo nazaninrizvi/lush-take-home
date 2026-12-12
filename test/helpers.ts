@@ -1,14 +1,26 @@
 import { expect } from "vitest";
+import { z } from "zod";
 import { yoga } from "../src/app.js";
 import { prisma } from "../src/db.js";
 
+const gqlErrorSchema = z.object({
+  message: z.string(),
+  extensions: z.object({ code: z.string() }),
+});
+
 type GqlResult<T> = {
   data?: T;
-  errors?: { message: string; extensions: { code: string } }[];
+  errors?: z.infer<typeof gqlErrorSchema>[];
 };
 
-export async function gql<T = Record<string, unknown>>(
+const envelopeSchema = z.object({
+  data: z.unknown(),
+  errors: z.array(gqlErrorSchema).optional(),
+});
+
+export async function gql<T>(
   query: string,
+  dataSchema: z.ZodType<T>,
   variables: Record<string, unknown> = {},
 ): Promise<GqlResult<T>> {
   const res = await yoga.fetch("http://test/graphql", {
@@ -16,7 +28,10 @@ export async function gql<T = Record<string, unknown>>(
     headers: { "content-type": "application/json" },
     body: JSON.stringify({ query, variables }),
   });
-  return (await res.json()) as GqlResult<T>;
+  const body: unknown = await res.json();
+  const { data, errors } = envelopeSchema.parse(body);
+  if (errors) return { errors };
+  return { data: dataSchema.parse(data) };
 }
 
 export async function resetDb() {
@@ -55,10 +70,12 @@ const MOVE = `
   }
 `;
 
+const moveResultSchema = z.object({
+  moveTask: z.object({ id: z.string(), position: z.number() }),
+});
+
 export const move = (id: string, toPosition: number, toTaskListId?: string) =>
-  gql<{ moveTask: { id: string; position: number } }>(MOVE, {
-    input: { id, toPosition, toTaskListId },
-  });
+  gql(MOVE, moveResultSchema, { input: { id, toPosition, toTaskListId } });
 
 export const errorCode = (result: GqlResult<unknown>) =>
   result.errors?.[0]?.extensions.code;
