@@ -8,4 +8,7 @@ if (!connectionString) {
 }
 
 const adapter = new PrismaPg({ connectionString });
-export const prisma = new PrismaClient({ adapter, log: ["warn", "error"] });
+export const prisma = new PrismaClient({
+  adapter,
+  log: process.env.LOG_QUERIES === "true" ? ["query"] : [],
+});
