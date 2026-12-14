@@ -105,11 +105,11 @@
 
 ### Example usage
 
-Open http://localhost:4000/graphql and try:
+Open http://localhost:4000/graphql and run these one at a time, replacing the `<...>` placeholders with real ids from the earlier results:
 
 ```graphql
 # All lists with their tasks, in order
-query {
+query AllTasks {
   taskLists {
     id
     title
@@ -121,20 +121,24 @@ query {
     }
   }
 }
+```
 
-# A page of a list's open tasks
-query {
-  tasks(taskListId: "LIST_ID", completed: false, limit: 10, offset: 0) {
+```graphql
+# A page of a list's open tasks using a LIST_ID from AllTasks
+query OpenTasks {
+  tasks(taskListId: "<LIST_ID>", completed: false, limit: 10, offset: 0) {
     id
     title
     position
   }
 }
+```
 
-# Move a task to position 0 of another list (leave out toTaskListId to move within its own list)
+```graphql
+# Move a task to position 0 of another list, using a TASK_ID from OpenTasks and another LIST_ID from AllTasks (leave out toTaskListId to move within its own list)
 mutation {
   moveTask(
-    input: { id: "TASK_ID", toPosition: 0, toTaskListId: "OTHER_LIST_ID" }
+    input: { id: "<TASK_ID>", toPosition: 0, toTaskListId: "<OTHER_LIST_ID>" }
   ) {
     id
     position
