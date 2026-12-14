@@ -151,7 +151,7 @@ mutation {
 
 My pagination strategy was to use page limits/offsets. The client asks for a page size (or the limit; the default being 20 and the maximum is 50), and how many tasks to skip (offset). An example is if the client requested page 3 where the limit was 20, the offset would be 40 and so we would return the 41st–60th tasks in order. A drawback of using this method is that pages aren't stable if the list changes between requests. If a task is added, deleted or moved, everything after it shifts, so a client can see the same task twice or miss one. Another drawback to using limits/offsets is that it can be slow, particularly when you get to deeper pages. This is because you're throwing away the offset data on each page, because the database still reads every skipped row. The bigger the offset (e.g. page 20 at 50 per page skips 950 rows), the more wasted work and the slower it would be to fetch the data.
 
-An alternative approach to completing this requirement was to use cursor-based pagination (the Relay Connections spec), where the client asks for "20 tasks after this one" ("this one" being the cursor). A drawback of cursor-based pagination is you can't skip to a certain page, and you can't see the total page count upfront.
+An alternative approach to completing this requirement was to use cursor-based pagination (the Relay Connections spec), where the client asks for "20 tasks after this one" ("this one" being the cursor). A drawback of cursor-based pagination is that it doesn't naturally support jumping to a specific page, and obtaining a total page count would require a separate count query.
 
 Ultimately I felt that limit/offset was a better strategy. I felt that from a user experience point of view jumping directly to a page, rather than going through the whole list page-by-page, is useful. Cursor-based pagination is also more complicated to implement due to it needing a stable, unique sort key. As this API sorts tasks by position, which changes every time a task moves, implementing the cursor-based pagination would have required extra design and I was concerned about designing and implementing it in time. My biggest worry about my choice to use limits/offsets was that someone could miss an important task if it was moved while they were going through the list, however, I think that the trade-off is acceptable, because lists are typically small enough to fit on one page, and clients can refetch after changes.
 
@@ -232,6 +232,8 @@ Tools - Claude (chat only; no autocomplete or coding agents) throughout the proj
 ### What was AI-generated vs hand-written
 
 - Code that was mostly AI-suggested, then adapted and tested by me: the move algorithm and locking, the test suite and helpers, error masking, and the CI workflow
+- A mix; I did the first version and accepted some improvements from Claude's review: the Pothos types, queries and mutations, the Prisma schema, and the Zod input schemas
+- Mostly mine: the seed data, the order I did the work in, the final decisions on pagination, ordering, deletion and errors, and this README (Claude drafted parts of some sections, which I rewrote in my own words)
 
 How I checked it: everything was run through typecheck, Biome and the tests in CI. Each query and mutation was also tested manually in GraphiQL, and I made sure I could explain any code before committing it.
 
